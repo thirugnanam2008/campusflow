@@ -1,0 +1,1558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CampusFlow — A Futuristic 3D Campus Experience</title>
+<meta name="description" content="CampusFlow — an immersive, cinematic 3D web experience for a modern campus. Scroll through a particle hero, a holographic campus globe, a neural-network map of faculties, a liquid-chrome admissions portal and a virtual tour." />
+
+<!-- Open Graph -->
+<meta property="og:title" content="CampusFlow — A Futuristic 3D Campus Experience" />
+<meta property="og:description" content="An immersive, cinematic 3D web experience for a modern campus." />
+<meta property="og:type" content="website" />
+
+<!-- Fonts: Clash Display + Satoshi (Fontshare), Space Mono + Space Grotesk + Instrument Serif (Google) -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin />
+<link href="https://api.fontshare.com/v2/css?f[]=clash-display@400,500,600,700&f[]=satoshi@400,500,700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Space+Grotesk:wght@400;500;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+
+<style>
+/* ============================================================
+   CAMPUSFLOW — DESIGN SYSTEM
+   Dark luxury futuristic 3D. Palette locked to 5 tokens.
+   ============================================================ */
+:root {
+  --bg:        #08090D;
+  --surface:   #151821;
+  --violet:    #725CFF;
+  --cyan:      #00D9FF;
+  --text:      #F5F5F7;
+  --text-dim:  #90989F;
+  --text-mid:  #B0B8C0;
+  --rule:      rgba(245,245,247,0.10);
+  --glass:     rgba(245,245,247,0.04);
+  --glass-br:  rgba(245,245,247,0.14);
+
+  --font-display: "Clash Display", system-ui, sans-serif;
+  --font-body:    "Satoshi", system-ui, -apple-system, sans-serif;
+  --font-mono:    "Space Mono", ui-monospace, monospace;
+  --font-stat:    "Space Grotesk", system-ui, sans-serif;
+  --font-serif:   "Instrument Serif", Georgia, serif;
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { scroll-behavior: auto; -webkit-text-size-adjust: 100%; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  cursor: none;
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  body { cursor: auto; }
+}
+
+::selection { background: var(--violet); color: #fff; }
+
+a { color: inherit; text-decoration: none; }
+
+/* Background grain + aurora layers (fixed, behind everything) */
+.bg-layers {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+}
+.bg-aurora {
+  position: absolute; inset: -20%;
+  background:
+    radial-gradient(40% 50% at 20% 30%, rgba(114,92,255,0.18), transparent 60%),
+    radial-gradient(35% 45% at 80% 70%, rgba(0,217,255,0.14), transparent 60%),
+    radial-gradient(50% 60% at 50% 100%, rgba(114,92,255,0.10), transparent 70%);
+  filter: blur(40px);
+  animation: auroraShift 24s ease-in-out infinite alternate;
+}
+@keyframes auroraShift {
+  0%   { transform: translate3d(0,0,0) scale(1); }
+  100% { transform: translate3d(-3%,2%,0) scale(1.08); }
+}
+.bg-grain {
+  position: absolute; inset: 0; opacity: 0.05; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+.bg-grid {
+  position: absolute; inset: 0; opacity: 0.06;
+  background-image:
+    linear-gradient(to right, rgba(0,217,255,0.5) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0,217,255,0.5) 1px, transparent 1px);
+  background-size: 80px 80px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 30%, transparent 80%);
+}
+
+/* ============================================================
+   CUSTOM CURSOR — dual-layer magnetic, context labels
+   ============================================================ */
+.cursor-dot, .cursor-ring {
+  position: fixed; top: 0; left: 0; pointer-events: none; z-index: 9999;
+  border-radius: 50%; transform: translate(-50%, -50%);
+  mix-blend-mode: difference;
+}
+.cursor-dot {
+  width: 6px; height: 6px; background: #fff;
+  transition: width .2s var(--ease), height .2s var(--ease), background .2s;
+}
+.cursor-ring {
+  width: 38px; height: 38px; border: 1px solid rgba(255,255,255,0.6);
+  transition: width .25s var(--ease), height .25s var(--ease),
+              border-color .25s, background .25s, opacity .25s;
+}
+.cursor-ring .label {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.18em;
+  color: #fff; opacity: 0; transition: opacity .2s; mix-blend-mode: normal;
+}
+.cursor-ring.label-on .label { opacity: 1; }
+.cursor-ring.is-active { width: 64px; height: 64px; background: rgba(255,255,255,0.08); }
+.cursor-ring.is-click { width: 30px; height: 30px; background: rgba(255,255,255,0.18); }
+.cursor-ripple {
+  position: fixed; pointer-events: none; z-index: 9998;
+  width: 20px; height: 20px; border: 1px solid var(--cyan);
+  border-radius: 50%; transform: translate(-50%,-50%);
+  animation: ripple .6s var(--ease) forwards;
+}
+@keyframes ripple {
+  0% { width: 20px; height: 20px; opacity: 0.8; }
+  100% { width: 120px; height: 120px; opacity: 0; }
+}
+@media (max-width: 768px), (pointer: coarse) {
+  .cursor-dot, .cursor-ring { display: none; }
+}
+
+/* ============================================================
+   LOADER — particle logo assembly
+   ============================================================ */
+.loader {
+  position: fixed; inset: 0; z-index: 10000; background: var(--bg);
+  display: flex; align-items: center; justify-content: center; flex-direction: column;
+  gap: 1.5rem;
+}
+.loader.hide { opacity: 0; pointer-events: none; transition: opacity .8s var(--ease); }
+#loader-canvas { width: min(60vw, 360px); height: min(40vw, 200px); }
+.loader-label {
+  font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.4em;
+  color: var(--cyan); text-transform: uppercase; opacity: 0.8;
+}
+.loader-bar { width: min(60vw, 360px); height: 1px; background: var(--rule); overflow: hidden; }
+.loader-bar span {
+  display: block; height: 100%; width: 0%; background: linear-gradient(90deg, var(--violet), var(--cyan));
+  transition: width .3s var(--ease);
+}
+
+/* ============================================================
+   NAVIGATION — sticky, scroll progress bar, magnetic links
+   ============================================================ */
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 1.4rem clamp(1.2rem, 5vw, 4rem);
+  transition: background .4s, padding .4s var(--ease), backdrop-filter .4s;
+}
+.nav.scrolled {
+  background: rgba(8,9,13,0.72); backdrop-filter: blur(18px);
+  padding: 0.9rem clamp(1.2rem, 5vw, 4rem);
+  border-bottom: 1px solid var(--rule);
+}
+.nav-logo {
+  font-family: var(--font-display); font-weight: 600; font-size: 1.1rem;
+  letter-spacing: 0.02em; display: flex; align-items: center; gap: 0.5rem;
+}
+.nav-logo .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--cyan);
+  box-shadow: 0 0 12px var(--cyan); animation: pulse 2.4s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+.nav-links { display: flex; gap: 2rem; align-items: center; }
+.nav-links a {
+  font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.18em;
+  text-transform: uppercase; color: var(--text-mid); position: relative; padding: 0.3rem 0;
+  transition: color .3s;
+}
+.nav-links a:hover { color: var(--text); }
+.nav-cta {
+  font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.16em;
+  text-transform: uppercase; padding: 0.7rem 1.3rem;
+  border: 1px solid var(--glass-br); border-radius: 100px; color: var(--text);
+  transition: all .3s var(--ease); background: var(--glass);
+}
+.nav-cta:hover { border-color: var(--cyan); color: var(--cyan); box-shadow: 0 0 24px rgba(0,217,255,0.3); }
+.nav-burger { display: none; flex-direction: column; gap: 5px; cursor: pointer; padding: 0.4rem; }
+.nav-burger span { width: 24px; height: 1.5px; background: var(--text); transition: .3s; }
+.nav-overlay {
+  position: fixed; inset: 0; z-index: 999; background: rgba(8,9,13,0.96);
+  backdrop-filter: blur(20px); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 1.5rem;
+  opacity: 0; pointer-events: none; transition: opacity .4s;
+}
+.nav-overlay.open { opacity: 1; pointer-events: auto; }
+.nav-overlay a {
+  font-family: var(--font-display); font-size: clamp(1.8rem, 6vw, 3rem); color: var(--text);
+}
+@media (max-width: 860px) {
+  .nav-links, .nav-cta { display: none; }
+  .nav-burger { display: flex; }
+}
+
+.scroll-progress {
+  position: fixed; top: 0; left: 0; height: 2px; width: 0%; z-index: 1001;
+  background: linear-gradient(90deg, var(--violet), var(--cyan));
+  box-shadow: 0 0 10px var(--cyan);
+}
+
+/* ============================================================
+   LAYOUT PRIMITIVES
+   ============================================================ */
+.section {
+  position: relative; z-index: 2; padding: clamp(5rem, 12vh, 9rem) clamp(1.2rem, 5vw, 4rem);
+  max-width: 1400px; margin: 0 auto;
+}
+.eyebrow {
+  font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.28em;
+  text-transform: uppercase; color: var(--cyan); margin-bottom: 1.2rem;
+  display: inline-flex; align-items: center; gap: 0.7rem;
+}
+.eyebrow::before { content: ""; width: 28px; height: 1px; background: var(--cyan); }
+.h-display {
+  font-family: var(--font-display); font-weight: 600; line-height: 1.04;
+  letter-spacing: -0.02em; font-size: clamp(2.2rem, 5.5vw, 4rem);
+}
+.h-section {
+  font-family: var(--font-display); font-weight: 500; line-height: 1.08;
+  letter-spacing: -0.015em; font-size: clamp(1.9rem, 4.5vw, 3.2rem);
+  margin-bottom: 1rem;
+}
+.lead {
+  font-size: clamp(1.05rem, 1.6vw, 1.25rem); color: var(--text-mid);
+  max-width: 60ch; line-height: 1.7;
+}
+.serif-accent { font-family: var(--font-serif); font-style: italic; color: var(--cyan); }
+.grad-text {
+  background: linear-gradient(120deg, var(--text) 30%, var(--cyan) 70%, var(--violet));
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.mono-tag {
+  font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.2em;
+  text-transform: uppercase; color: var(--text-dim);
+}
+
+/* Split layout */
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 5vw, 5rem); align-items: center; }
+@media (max-width: 900px) { .split { grid-template-columns: 1fr; gap: 2.5rem; } }
+
+/* ============================================================
+   HERO
+   ============================================================ */
+.hero {
+  position: relative; min-height: 100vh; display: flex; align-items: center;
+  padding: clamp(6rem, 14vh, 10rem) clamp(1.2rem, 5vw, 4rem) 4rem;
+  max-width: 1400px; margin: 0 auto;
+}
+.hero-content { position: relative; z-index: 3; max-width: 780px; }
+.hero-eyebrow {
+  font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.32em;
+  text-transform: uppercase; color: var(--cyan); margin-bottom: 1.6rem;
+  display: flex; align-items: center; gap: 0.8rem;
+}
+.hero-eyebrow .pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--cyan);
+  box-shadow: 0 0 10px var(--cyan); animation: pulse 2s infinite; }
+.hero-title {
+  font-family: var(--font-display); font-weight: 600; line-height: 0.98;
+  letter-spacing: -0.03em; font-size: clamp(2.8rem, 9vw, 7rem);
+  margin-bottom: 1.6rem;
+}
+.hero-title .line { display: block; overflow: hidden; }
+.hero-sub {
+  font-size: clamp(1.05rem, 1.7vw, 1.3rem); color: var(--text-mid);
+  max-width: 52ch; margin-bottom: 2.4rem; line-height: 1.65;
+}
+.hero-actions { display: flex; gap: 1rem; flex-wrap: wrap; }
+.btn {
+  font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.16em;
+  text-transform: uppercase; padding: 1rem 2rem; border-radius: 100px;
+  border: 1px solid var(--glass-br); color: var(--text); background: var(--glass);
+  transition: all .35s var(--ease); display: inline-flex; align-items: center; gap: 0.6rem;
+  cursor: none;
+}
+@media (max-width:768px),(pointer:coarse){ .btn{cursor:pointer;} }
+.btn-primary {
+  background: linear-gradient(120deg, var(--violet), #5a3fff);
+  border-color: transparent; box-shadow: 0 8px 32px rgba(114,92,255,0.35);
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(114,92,255,0.55); }
+.btn:hover { border-color: var(--cyan); color: var(--cyan); }
+.btn .arrow { transition: transform .3s var(--ease); }
+.btn:hover .arrow { transform: translateX(4px); }
+
+#hero-canvas {
+  position: absolute; top: 0; right: 0; width: 60%; height: 100%; z-index: 1;
+}
+@media (max-width: 900px) { #hero-canvas { opacity: 0.4; width: 100%; } }
+
+.hero-scroll {
+  position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%);
+  font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.3em;
+  color: var(--text-dim); text-transform: uppercase; display: flex; flex-direction: column;
+  align-items: center; gap: 0.7rem; z-index: 3;
+}
+.hero-scroll .line { width: 1px; height: 36px; background: linear-gradient(var(--cyan), transparent);
+  animation: scrollLine 2s ease-in-out infinite; }
+@keyframes scrollLine { 0%,100%{transform:scaleY(0.4);transform-origin:top} 50%{transform:scaleY(1);transform-origin:top} }
+
+/* ============================================================
+   SECTION INTRO (eyebrow + title block)
+   ============================================================ */
+.section-head { margin-bottom: clamp(3rem, 6vw, 5rem); max-width: 800px; }
+
+/* ============================================================
+   GLOBE SECTION
+   ============================================================ */
+.globe-wrap { position: relative; height: 60vh; min-height: 420px; }
+#globe-canvas { position: absolute; inset: 0; }
+.globe-info {
+  position: absolute; top: 1rem; right: 0; max-width: 260px;
+  background: var(--glass); border: 1px solid var(--glass-br);
+  border-radius: 14px; padding: 1.2rem; backdrop-filter: blur(14px);
+}
+.globe-info .mono-tag { color: var(--cyan); margin-bottom: 0.4rem; display:block; }
+.globe-info .partner-name { font-family: var(--font-display); font-size: 1.2rem; margin-bottom: 0.3rem; }
+.globe-info .partner-meta { font-size: 0.85rem; color: var(--text-mid); }
+@media (max-width:700px){ .globe-info{ position: relative; top: auto; right: auto; max-width: 100%; margin-top: 1rem;} }
+
+/* ============================================================
+   FACULTIES — neural network
+   ============================================================ */
+.faculties-wrap { position: relative; height: 70vh; min-height: 480px; }
+#faculties-canvas { position: absolute; inset: 0; }
+.faculty-list {
+  position: absolute; left: 0; top: 0; z-index: 3; max-width: 280px;
+}
+.faculty-item {
+  font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--text-dim); padding: 0.5rem 0;
+  border-left: 1px solid var(--rule); padding-left: 1rem; cursor: none;
+  transition: color .3s, border-color .3s;
+}
+@media (max-width:768px),(pointer:coarse){ .faculty-item{cursor:pointer;} }
+.faculty-item:hover, .faculty-item.active { color: var(--cyan); border-color: var(--cyan); }
+@media (max-width: 900px){ .faculty-list{ position: relative; max-width: 100%; display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1rem; } .faculty-item{ border-left: none; border-bottom: 1px solid var(--rule); padding: 0.3rem 0.8rem; } }
+
+/* ============================================================
+   PROGRAMS — 3D tilt cards
+   ============================================================ */
+.cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; }
+.tilt-card {
+  position: relative; padding: 2rem; min-height: 320px;
+  background: var(--glass); border: 1px solid var(--glass-br);
+  border-radius: 18px; backdrop-filter: blur(16px);
+  transform-style: preserve-3d; transition: transform .15s var(--ease), box-shadow .4s;
+  overflow: hidden; cursor: none;
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+@media (max-width:768px),(pointer:coarse){ .tilt-card{cursor:pointer;} }
+.tilt-card::before {
+  content: ""; position: absolute; inset: 0; border-radius: 18px; pointer-events: none;
+  background: radial-gradient(300px circle at var(--mx,50%) var(--my,50%), rgba(0,217,255,0.18), transparent 60%);
+  opacity: 0; transition: opacity .4s;
+}
+.tilt-card:hover::before { opacity: 1; }
+.tilt-card:hover { box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 0 0 1px rgba(0,217,255,0.4); }
+.tilt-card .card-num { font-family: var(--font-mono); font-size: 0.7rem; color: var(--cyan); letter-spacing: 0.2em; }
+.tilt-card .card-title { font-family: var(--font-display); font-size: 1.5rem; font-weight: 500; margin: 1rem 0 0.6rem; transform: translateZ(30px); }
+.tilt-card .card-desc { font-size: 0.95rem; color: var(--text-mid); transform: translateZ(20px); }
+.tilt-card .card-meta { display: flex; justify-content: space-between; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--rule); font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-dim); transform: translateZ(15px); }
+
+/* ============================================================
+   NEWS — glass panels with digital rings
+   ============================================================ */
+.news-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; }
+.glass-panel {
+  position: relative; padding: 1.8rem; border-radius: 16px;
+  background: linear-gradient(135deg, rgba(245,245,247,0.06), rgba(245,245,247,0.02));
+  border: 1px solid var(--glass-br); backdrop-filter: blur(20px); overflow: hidden;
+  transition: transform .4s var(--ease), border-color .4s; cursor: none;
+}
+@media (max-width:768px),(pointer:coarse){ .glass-panel{cursor:pointer;} }
+.glass-panel:hover { transform: translateY(-6px); border-color: var(--cyan); }
+.glass-panel .corner { position: absolute; width: 14px; height: 14px; border-color: var(--cyan); }
+.glass-panel .corner.tl { top: 8px; left: 8px; border-top: 1px solid; border-left: 1px solid; }
+.glass-panel .corner.tr { top: 8px; right: 8px; border-top: 1px solid; border-right: 1px solid; }
+.glass-panel .corner.bl { bottom: 8px; left: 8px; border-bottom: 1px solid; border-left: 1px solid; }
+.glass-panel .corner.br { bottom: 8px; right: 8px; border-bottom: 1px solid; border-right: 1px solid; }
+.glass-panel .scan { position: absolute; left: 0; right: 0; height: 2px; top: 0;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent); opacity: 0.4;
+  animation: scan 4s linear infinite; }
+@keyframes scan { 0%{top:0} 100%{top:100%} }
+.glass-panel .news-date { font-family: var(--font-mono); font-size: 0.7rem; color: var(--cyan); letter-spacing: 0.18em; }
+.glass-panel .news-title { font-family: var(--font-display); font-size: 1.3rem; margin: 0.8rem 0; }
+.glass-panel .news-summary { font-size: 0.92rem; color: var(--text-mid); }
+.glass-panel .ring {
+  position: absolute; right: -40px; top: -40px; width: 120px; height: 120px;
+  border: 1px solid rgba(0,217,255,0.3); border-radius: 50%;
+}
+.glass-panel .ring::after { content: ""; position: absolute; inset: 14px; border: 1px solid rgba(114,92,255,0.25); border-radius: 50%; }
+
+/* ============================================================
+   VIRTUAL TOUR — cinematic tunnel
+   ============================================================ */
+.tour-wrap { position: relative; height: 100vh; min-height: 600px; overflow: hidden; border-radius: 24px; }
+#tour-canvas { position: absolute; inset: 0; }
+.tour-overlay {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center; padding: 2rem;
+  background: radial-gradient(ellipse at center, transparent 30%, rgba(8,9,13,0.7) 100%);
+}
+.tour-overlay .h-display { margin-bottom: 1rem; }
+.tour-overlay .lead { color: var(--text-mid); margin: 0 auto 2rem; }
+
+/* ============================================================
+   ADMISSIONS — liquid chrome
+   ============================================================ */
+.admissions {
+  position: relative; overflow: hidden; border-radius: 24px;
+  padding: clamp(4rem, 8vw, 7rem) clamp(1.5rem, 4vw, 3rem); text-align: center;
+  background: var(--surface); border: 1px solid var(--glass-br);
+}
+#chrome-canvas { position: absolute; inset: 0; z-index: 0; opacity: 0.7; }
+.admissions-content { position: relative; z-index: 2; max-width: 640px; margin: 0 auto; }
+.admissions .h-display { margin-bottom: 1.2rem; }
+.admissions .lead { margin: 0 auto 2.4rem; }
+
+/* ============================================================
+   STATS / ALUMNI
+   ============================================================ */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 2rem; }
+.stat { text-align: left; padding: 1.5rem 0; border-top: 1px solid var(--rule); }
+.stat-num {
+  font-family: var(--font-stat); font-weight: 500; font-size: clamp(2.5rem, 5vw, 4rem);
+  line-height: 1; color: var(--text); display: flex; align-items: baseline; gap: 0.2rem;
+}
+.stat-num .suffix { font-size: 1.5rem; color: var(--cyan); }
+.stat-label { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-dim); margin-top: 0.6rem; }
+
+#infinity-canvas { width: 100%; height: 280px; display: block; }
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+.footer { position: relative; z-index: 2; padding: 5rem clamp(1.2rem, 5vw, 4rem) 2rem;
+  border-top: 1px solid var(--rule); margin-top: 4rem; overflow: hidden; }
+.marquee {
+  font-family: var(--font-display); font-weight: 600; font-size: clamp(2rem, 6vw, 4rem);
+  white-space: nowrap; display: flex; gap: 3rem; opacity: 0.12;
+  animation: marquee 30s linear infinite; margin-bottom: 3rem;
+}
+.marquee span { display: inline-flex; align-items: center; gap: 3rem; }
+@keyframes marquee { 0%{transform:translateX(0)} 100%{transform:translateX(-50%)} }
+.footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 2rem; max-width: 1400px; margin: 0 auto; }
+@media (max-width: 760px){ .footer-grid{ grid-template-columns: 1fr 1fr; gap: 2.5rem;} }
+.footer h4 { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--cyan); margin-bottom: 1rem; }
+.footer ul { list-style: none; }
+.footer li { margin-bottom: 0.6rem; font-size: 0.9rem; color: var(--text-mid); }
+.footer li a:hover { color: var(--text); }
+.footer-brand { font-family: var(--font-display); font-size: 1.4rem; margin-bottom: 0.8rem; }
+.footer-tagline { color: var(--text-mid); font-size: 0.9rem; max-width: 30ch; }
+.footer-bottom { max-width: 1400px; margin: 3rem auto 0; padding-top: 1.5rem; border-top: 1px solid var(--rule);
+  display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-dim); letter-spacing: 0.1em; }
+@media (max-width: 600px){ .footer-bottom{ flex-direction: column; gap: 0.5rem; } }
+
+/* ============================================================
+   SCROLL REVEAL ANIMATION CLASSES
+   ============================================================ */
+.reveal { opacity: 0; transform: translateY(40px); transition: opacity 1s var(--ease), transform 1s var(--ease); }
+.reveal.in { opacity: 1; transform: none; }
+.reveal-blur { opacity: 0; filter: blur(14px); transition: opacity 1s var(--ease), filter 1s var(--ease); }
+.reveal-blur.in { opacity: 1; filter: blur(0); }
+.reveal-line { overflow: hidden; }
+.reveal-line > * { display: inline-block; transform: translateY(110%); transition: transform 1s var(--ease); }
+.reveal-line.in > * { transform: none; }
+
+/* Reduced motion fallback */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  .reveal, .reveal-blur, .reveal-line > * { opacity: 1; transform: none; filter: none; }
+  body { cursor: auto; }
+  .cursor-dot, .cursor-ring { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- BACKGROUND LAYERS -->
+<div class="bg-layers" aria-hidden="true">
+  <div class="bg-aurora"></div>
+  <div class="bg-grid"></div>
+  <div class="bg-grain"></div>
+</div>
+
+<!-- CUSTOM CURSOR -->
+<div class="cursor-ring" id="cursorRing"><span class="label" id="cursorLabel"></span></div>
+<div class="cursor-dot" id="cursorDot"></div>
+
+<!-- LOADER -->
+<div class="loader" id="loader">
+  <canvas id="loader-canvas"></canvas>
+  <div class="loader-label">Initializing CampusFlow</div>
+  <div class="loader-bar"><span id="loaderBar"></span></div>
+</div>
+
+<!-- SCROLL PROGRESS -->
+<div class="scroll-progress" id="scrollProgress"></div>
+
+<!-- NAVIGATION -->
+<nav class="nav" id="nav">
+  <a href="#hero" class="nav-logo" data-cursor="link"><span class="dot"></span>CAMPUSFLOW</a>
+  <div class="nav-links">
+    <a href="#globe" data-cursor="link">Campus</a>
+    <a href="#faculties" data-cursor="link">Faculties</a>
+    <a href="#programs" data-cursor="link">Programs</a>
+    <a href="#tour" data-cursor="link">Tour</a>
+    <a href="#admissions" data-cursor="link">Admissions</a>
+  </div>
+  <a href="#admissions" class="nav-cta" data-cursor="link">Apply</a>
+  <div class="nav-burger" id="navBurger"><span></span><span></span><span></span></div>
+</nav>
+<div class="nav-overlay" id="navOverlay">
+  <a href="#globe">Campus</a>
+  <a href="#faculties">Faculties</a>
+  <a href="#programs">Programs</a>
+  <a href="#tour">Tour</a>
+  <a href="#admissions">Admissions</a>
+</div>
+
+<!-- ===== HERO ===== -->
+<section class="hero" id="hero">
+  <canvas id="hero-canvas"></canvas>
+  <div class="hero-content">
+    <div class="hero-eyebrow"><span class="pulse"></span>EST. 2026 · A FUTURE CAMPUS</div>
+    <h1 class="hero-title">
+      <span class="line reveal-line"><span>The campus,</span></span>
+      <span class="line reveal-line"><span><span class="grad-text">reimagined</span></span></span>
+      <span class="line reveal-line"><span>in three dimensions.</span></span>
+    </h1>
+    <p class="hero-sub reveal-blur">CampusFlow is a living, breathing 3D experience of a modern university — a cinematic journey through research, learning and discovery. Scroll to enter.</p>
+    <div class="hero-actions reveal">
+      <a href="#tour" class="btn btn-primary" data-cursor="link">Begin the tour <span class="arrow">→</span></a>
+      <a href="#programs" class="btn" data-cursor="link">Explore programs</a>
+    </div>
+  </div>
+  <div class="hero-scroll">
+    SCROLL <div class="line"></div>
+  </div>
+</section>
+
+<!-- ===== CAMPUS GLOBE ===== -->
+<section class="section" id="globe">
+  <div class="section-head reveal">
+    <div class="eyebrow">02 · Global Campus</div>
+    <h2 class="h-section">A research network <span class="serif-accent">without borders.</span></h2>
+    <p class="lead">Our partner universities and industry labs span six continents. Hover the arcs to trace a collaboration.</p>
+  </div>
+  <div class="globe-wrap">
+    <canvas id="globe-canvas"></canvas>
+    <div class="globe-info" id="globeInfo">
+      <span class="mono-tag">PARTNER</span>
+      <div class="partner-name" id="partnerName">Hover an arc</div>
+      <div class="partner-meta" id="partnerMeta">Six continents, 48 partner institutions.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== FACULTIES (NEURAL NET) ===== -->
+<section class="section" id="faculties">
+  <div class="section-head reveal">
+    <div class="eyebrow">03 · Faculties</div>
+    <h2 class="h-section">Knowledge as a <span class="serif-accent">living network.</span></h2>
+    <p class="lead">Every faculty is a node, every shared course a connection. Click a faculty to focus the network.</p>
+  </div>
+  <div class="faculties-wrap">
+    <div class="faculty-list" id="facultyList"></div>
+    <canvas id="faculties-canvas"></canvas>
+  </div>
+</section>
+
+<!-- ===== PROGRAMS (3D TILT CARDS) ===== -->
+<section class="section" id="programs">
+  <div class="section-head reveal">
+    <div class="eyebrow">04 · Programs</div>
+    <h2 class="h-section">Degrees built for <span class="serif-accent">the next decade.</span></h2>
+    <p class="lead">Interdisciplinary by design — each program pulls from multiple faculties and real industry briefs.</p>
+  </div>
+  <div class="cards-grid" id="programsGrid"></div>
+</section>
+
+<!-- ===== NEWS (GLASS PANELS) ===== -->
+<section class="section" id="news">
+  <div class="section-head reveal">
+    <div class="eyebrow">06 · News &amp; Events</div>
+    <h2 class="h-section">What's happening <span class="serif-accent">on campus.</span></h2>
+  </div>
+  <div class="news-grid" id="newsGrid"></div>
+</section>
+
+<!-- ===== VIRTUAL TOUR (TUNNEL) ===== -->
+<section class="section" id="tour" style="padding-bottom: 1rem;">
+  <div class="section-head reveal">
+    <div class="eyebrow">07 · Virtual Tour</div>
+    <h2 class="h-section">Step inside the <span class="serif-accent">campus.</span></h2>
+  </div>
+  <div class="tour-wrap">
+    <canvas id="tour-canvas"></canvas>
+    <div class="tour-overlay">
+      <h3 class="h-display">Enter the quad</h3>
+      <p class="lead">A point-cloud reconstruction of our central campus, assembled as you approach.</p>
+      <a href="#admissions" class="btn btn-primary" data-cursor="link">Continue to admissions <span class="arrow">→</span></a>
+    </div>
+  </div>
+</section>
+
+<!-- ===== ADMISSIONS (LIQUID CHROME) ===== -->
+<section class="section" id="admissions">
+  <div class="admissions reveal">
+    <canvas id="chrome-canvas"></canvas>
+    <div class="admissions-content">
+      <div class="eyebrow" style="justify-content:center;display:inline-flex">08 · Admissions</div>
+      <h2 class="h-display">Your future starts <span class="grad-text">here.</span></h2>
+      <p class="lead">Applications for the 2027 intake are open. A single form, a human review, a decision in four weeks.</p>
+      <div class="hero-actions" style="justify-content:center">
+        <a href="#" class="btn btn-primary" data-cursor="link" onclick="alert('Demo: this would open the application form.');return false;">Begin application <span class="arrow">→</span></a>
+        <a href="#" class="btn" data-cursor="link" onclick="alert('Demo: this would download the prospectus.');return false;">Download prospectus</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== ALUMNI / STATS (INFINITY) ===== -->
+<section class="section" id="alumni">
+  <div class="section-head reveal">
+    <div class="eyebrow">09 · Alumni &amp; Outcomes</div>
+    <h2 class="h-section">A network that <span class="serif-accent">never closes.</span></h2>
+  </div>
+  <canvas id="infinity-canvas"></canvas>
+  <div class="stats-grid" id="statsGrid" style="margin-top: 2rem;"></div>
+</section>
+
+<!-- ===== FOOTER ===== -->
+<footer class="footer">
+  <div class="marquee">
+    <span>CAMPUSFLOW · CAMPUSFLOW · CAMPUSFLOW · CAMPUSFLOW · CAMPUSFLOW ·&nbsp;</span>
+    <span>CAMPUSFLOW · CAMPUSFLOW · CAMPUSFLOW · CAMPUSFLOW · CAMPUSFLOW ·&nbsp;</span>
+  </div>
+  <div class="footer-grid">
+    <div>
+      <div class="footer-brand">CAMPUSFLOW</div>
+      <p class="footer-tagline">A futuristic 3D campus experience. Built for the class of 2027 and beyond.</p>
+    </div>
+    <div>
+      <h4>Explore</h4>
+      <ul>
+        <li><a href="#globe" data-cursor="link">Campus</a></li>
+        <li><a href="#faculties" data-cursor="link">Faculties</a></li>
+        <li><a href="#programs" data-cursor="link">Programs</a></li>
+        <li><a href="#tour" data-cursor="link">Virtual tour</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Apply</h4>
+      <ul>
+        <li><a href="#admissions" data-cursor="link">Undergraduate</a></li>
+        <li><a href="#admissions" data-cursor="link">Graduate</a></li>
+        <li><a href="#admissions" data-cursor="link">International</a></li>
+        <li><a href="#admissions" data-cursor="link">Financial aid</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Contact</h4>
+      <ul>
+        <li>hello@campusflow.edu</li>
+        <li>+1 (555) 010-2027</li>
+        <li>1 Future Quad, Innovation City</li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 CAMPUSFLOW. ALL RIGHTS RESERVED.</span>
+    <span>BUILT WITH THREE.JS · GSAP · LENIS</span>
+  </div>
+</footer>
+
+<!-- ============================================================
+     LIBRARIES — Three.js (importmap), GSAP, Lenis from CDN
+     ============================================================ -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+
+<script type="module">
+import * as THREE from 'three';
+
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isTouch = window.matchMedia('(pointer: coarse)').matches;
+
+/* ============================================================
+   CONTENT DATA
+   ============================================================ */
+const PARTNERS = [
+  { name: "MIT Media Lab",     meta: "USA · AI & cognition",        lat: 42.4,  lon: -71.1 },
+  { name: "ETH Zürich",        meta: "Switzerland · Robotics",      lat: 47.4,  lon: 8.5 },
+  { name: "Univ. of Tokyo",    meta: "Japan · Quantum materials",   lat: 35.7,  lon: 139.8 },
+  { name: "Univ. of Melbourne",meta: "Australia · Biotech",         lat: -37.8, lon: 144.96 },
+  { name: "Univ. of Cape Town",meta: "South Africa · Climate",      lat: -33.9, lon: 18.4 },
+  { name: "Univ. of Toronto",  meta: "Canada · ML ethics",          lat: 43.7,  lon: -79.4 },
+  { name: "IIT Bombay",        meta: "India · Energy systems",      lat: 19.1,  lon: 72.9 },
+  { name: "TU Delft",          meta: "Netherlands · Aerospace",     lat: 52.0,  lon: 4.4 },
+];
+
+const FACULTIES = [
+  { id: "comp",   name: "Computing & AI",      x: -0.6, y:  0.5, z: 0.2 },
+  { id: "phys",   name: "Physical Sciences",   x:  0.7, y:  0.6, z: -0.1 },
+  { id: "bio",    name: "Life Sciences",       x:  0.2, y: -0.6, z: 0.3 },
+  { id: "design", name: "Design & Media",      x: -0.7, y: -0.4, z: -0.2 },
+  { id: "bus",    name: "Business & Policy",   x:  0.6, y: -0.5, z: 0.1 },
+  { id: "hum",    name: "Humanities",          x: -0.2, y:  0.7, z: -0.3 },
+  { id: "eng",    name: "Engineering",         x:  0.1, y:  0.1, z: 0.6 },
+  { id: "med",    name: "Medicine",            x: -0.5, y:  0.0, z: -0.5 },
+];
+// Edges define which faculties share courses (the neural net connections)
+const FACULTY_EDGES = [
+  ["comp","phys"],["comp","bio"],["comp","design"],["comp","bus"],["comp","eng"],
+  ["phys","eng"],["phys","med"],["bio","med"],["bio","eng"],["design","hum"],
+  ["bus","hum"],["hum","med"],["eng","med"],["bus","eng"],
+];
+
+const PROGRAMS = [
+  { num: "01", title: "BSc Computational Design",     desc: "Architecture meets algorithmic generation — parametric structures, sustainable materials, and generative form-finding.", level: "Undergrad", duration: "4 years" },
+  { num: "02", title: "MSc Applied Artificial Intelligence", desc: "Build deployable ML systems end-to-end: from research problem to production inference at scale.", level: "Graduate", duration: "2 years" },
+  { num: "03", title: "BA Immersive Media",           desc: "VR, AR and spatial computing for storytelling, education and live performance. A studio-led degree.", level: "Undergrad", duration: "3 years" },
+  { num: "04", title: "MEng Robotics & Autonomous Systems", desc: "Mechatronics, perception and control — design robots that work alongside humans in the real world.", level: "Graduate", duration: "2 years" },
+  { num: "05", title: "BSc Climate Systems Engineering", desc: "Earth observation, climate modeling and the engineering of carbon-removal infrastructure.", level: "Undergrad", duration: "4 years" },
+  { num: "06", title: "MBA Technology Ventures",      desc: "Found, fund and scale deep-tech companies. A residency-based MBA with industry partners.", level: "Graduate", duration: "1 year" },
+];
+
+const NEWS = [
+  { date: "15 DEC 2026", title: "Quantum computing lab opens in the North Wing", summary: "A 12-qubit dilution refrigerator system goes live, available to all graduate researchers from January." },
+  { date: "02 DEC 2026", title: "CampusFlow wins Awwwards Site of the Day",      summary: "Our new immersive campus experience recognized for its 3D storytelling and motion design." },
+  { date: "28 NOV 2026", title: "Annual robotics symposium — registrations open",summary: "Three days of talks, demos and a student drone-racing championship. Free for all enrolled students." },
+  { date: "20 NOV 2026", title: "New exchange agreement with ETH Zürich",        summary: "Thirty funded semester-abroad places per year for computing and physical-sciences students." },
+  { date: "11 NOV 2026", title: "Student startup raises $4M seed round",         summary: "A team from the MBA Technology Ventures program closes seed funding for their climate-data platform." },
+  { date: "04 NOV 2026", title: "Winter graduation ceremony — 1,240 students",   summary: "The largest cohort in campus history crosses the stage at the new Innovation Hall auditorium." },
+];
+
+const STATS = [
+  { num: 48,    suffix: "",  label: "Partner universities" },
+  { num: 12400, suffix: "",  label: "Students enrolled" },
+  { num: 920,   suffix: "+", label: "Faculty members" },
+  { num: 97,    suffix: "%", label: "Graduate employment" },
+];
+
+/* ============================================================
+   RENDER CONTENT (no JS frameworks — just DOM)
+   ============================================================ */
+// Faculties list
+const facultyList = document.getElementById('facultyList');
+FACULTIES.forEach((f, i) => {
+  const el = document.createElement('div');
+  el.className = 'faculty-item';
+  el.dataset.id = f.id;
+  el.textContent = f.name;
+  el.addEventListener('click', () => focusFaculty(f.id));
+  el.addEventListener('mouseenter', () => focusFaculty(f.id));
+  facultyList.appendChild(el);
+});
+
+// Programs cards
+const programsGrid = document.getElementById('programsGrid');
+PROGRAMS.forEach(p => {
+  const card = document.createElement('div');
+  card.className = 'tilt-card reveal';
+  card.dataset.cursor = 'view';
+  card.innerHTML = `
+    <div>
+      <div class="card-num">PROGRAM ${p.num}</div>
+      <div class="card-title">${p.title}</div>
+      <div class="card-desc">${p.desc}</div>
+    </div>
+    <div class="card-meta"><span>${p.level}</span><span>${p.duration}</span></div>`;
+  programsGrid.appendChild(card);
+});
+
+// News panels
+const newsGrid = document.getElementById('newsGrid');
+NEWS.forEach(n => {
+  const panel = document.createElement('div');
+  panel.className = 'glass-panel reveal';
+  panel.dataset.cursor = 'view';
+  panel.innerHTML = `
+    <span class="corner tl"></span><span class="corner tr"></span>
+    <span class="corner bl"></span><span class="corner br"></span>
+    <span class="scan"></span><span class="ring"></span>
+    <div class="news-date">${n.date}</div>
+    <div class="news-title">${n.title}</div>
+    <div class="news-summary">${n.summary}</div>`;
+  newsGrid.appendChild(panel);
+});
+
+// Stats
+const statsGrid = document.getElementById('statsGrid');
+STATS.forEach(s => {
+  const stat = document.createElement('div');
+  stat.className = 'stat';
+  stat.innerHTML = `
+    <div class="stat-num"><span class="count" data-target="${s.num}">0</span><span class="suffix">${s.suffix}</span></div>
+    <div class="stat-label">${s.label}</div>`;
+  statsGrid.appendChild(stat);
+});
+
+/* ============================================================
+   CUSTOM CURSOR
+   ============================================================ */
+if (!isTouch && !prefersReducedMotion) {
+  const dot = document.getElementById('cursorDot');
+  const ring = document.getElementById('cursorRing');
+  const label = document.getElementById('cursorLabel');
+  let mx = window.innerWidth/2, my = window.innerHeight/2;
+  let rx = mx, ry = my;
+
+  window.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY;
+    dot.style.left = mx+'px'; dot.style.top = my+'px'; });
+
+  function tickCursor(){
+    rx += (mx - rx) * 0.15; ry += (my - ry) * 0.15;
+    ring.style.left = rx+'px'; ring.style.top = ry+'px';
+    requestAnimationFrame(tickCursor);
+  }
+  tickCursor();
+
+  // Click ripple
+  document.addEventListener('mousedown', e => {
+    const r = document.createElement('div');
+    r.className = 'cursor-ripple'; r.style.left = e.clientX+'px'; r.style.top = e.clientY+'px';
+    document.body.appendChild(r);
+    ring.classList.add('is-click');
+    setTimeout(()=>r.remove(), 600);
+    setTimeout(()=>ring.classList.remove('is-click'), 200);
+  });
+
+  // Magnetic + context labels
+  document.querySelectorAll('a, button, .btn, .nav-cta, [data-cursor]').forEach(el => {
+    el.addEventListener('mouseenter', () => {
+      ring.classList.add('is-active');
+      const ctx = el.dataset.cursor;
+      if (ctx) { ring.classList.add('label-on');
+        label.textContent = ctx === 'link' ? '' : ctx.toUpperCase(); }
+      // Magnetic pull for buttons
+      if (el.classList.contains('btn') || el.classList.contains('nav-cta')) {
+        el.addEventListener('mousemove', magneticMove);
+      }
+    });
+    el.addEventListener('mouseleave', () => {
+      ring.classList.remove('is-active','label-on'); label.textContent='';
+      el.removeEventListener('mousemove', magneticMove);
+      el.style.transform = '';
+    });
+  });
+  function magneticMove(e){
+    const r = e.currentTarget.getBoundingClientRect();
+    const dx = (e.clientX - (r.left + r.width/2)) * 0.25;
+    const dy = (e.clientY - (r.top + r.height/2)) * 0.25;
+    e.currentTarget.style.transform = `translate(${dx}px, ${dy}px)`;
+  }
+}
+
+/* ============================================================
+   SMOOTH SCROLL (Lenis)
+   ============================================================ */
+let lenis = null;
+if (!prefersReducedMotion && typeof Lenis !== 'undefined') {
+  lenis = new Lenis({ duration: 1.1, smoothWheel: true, lerp: 0.1 });
+  function raf(t){ lenis.raf(t); requestAnimationFrame(raf); }
+  requestAnimationFrame(raf);
+  // Anchor links via Lenis
+  document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', e => {
+      const id = a.getAttribute('href');
+      if (id.length > 1) { e.preventDefault();
+        const target = document.querySelector(id);
+        if (target) { lenis.scrollTo(target, { offset: -60 });
+          document.getElementById('navOverlay').classList.remove('open'); } }
+    });
+  });
+}
+
+/* ============================================================
+   NAVIGATION
+   ============================================================ */
+const nav = document.getElementById('nav');
+const navBurger = document.getElementById('navBurger');
+const navOverlay = document.getElementById('navOverlay');
+const scrollProgress = document.getElementById('scrollProgress');
+window.addEventListener('scroll', () => {
+  nav.classList.toggle('scrolled', window.scrollY > 60);
+  const h = document.documentElement.scrollHeight - window.innerHeight;
+  scrollProgress.style.width = (window.scrollY / h * 100) + '%';
+});
+navBurger.addEventListener('click', () => navOverlay.classList.toggle('open'));
+
+/* ============================================================
+   SCROLL REVEAL (IntersectionObserver)
+   ============================================================ */
+const io = new IntersectionObserver((entries) => {
+  entries.forEach(en => {
+    if (en.isIntersecting) {
+      en.target.classList.add('in');
+      // stagger children if it's a grid
+      if (en.target.querySelector || en.target.children.length) {
+        // for stats, count up
+        en.target.querySelectorAll('.count').forEach(countUp);
+      }
+    }
+  });
+}, { threshold: 0.15 });
+document.querySelectorAll('.reveal, .reveal-blur, .reveal-line').forEach(el => io.observe(el));
+// observe stats grid specifically for counters
+const statsObserver = new IntersectionObserver((entries) => {
+  entries.forEach(en => { if (en.isIntersecting) {
+    en.target.querySelectorAll('.count').forEach(countUp); statsObserver.disconnect(); } });
+}, { threshold: 0.4 });
+const sg = document.getElementById('statsGrid');
+if (sg) statsObserver.observe(sg);
+
+function countUp(el){
+  if (el.dataset.done) return; el.dataset.done = '1';
+  const target = +el.dataset.target;
+  const dur = 1500; const start = performance.now();
+  function step(t){
+    const p = Math.min((t - start)/dur, 1);
+    const eased = 1 - Math.pow(1 - p, 3);
+    el.textContent = Math.round(target * eased).toLocaleString();
+    if (p < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+/* ============================================================
+   3D HELPERS
+   ============================================================ */
+function makeRenderer(canvas, alpha=true){
+  const r = new THREE.WebGLRenderer({ canvas, alpha, antialias: true, powerPreference: 'high-performance' });
+  r.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  return r;
+}
+function resizeRenderer(renderer, camera, fn){
+  const onResize = () => {
+    const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight;
+    renderer.setSize(w, h, false);
+    if (camera) { camera.aspect = w/h; camera.updateProjectionMatrix(); }
+    if (fn) fn(w,h);
+  };
+  onResize();
+  window.addEventListener('resize', onResize);
+}
+
+/* ============================================================
+   HERO — particle sphere + mouse reaction
+   ============================================================ */
+(function heroScene(){
+  const canvas = document.getElementById('hero-canvas');
+  const renderer = makeRenderer(canvas);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 100);
+  camera.position.z = 5;
+
+  // Particle sphere
+  const COUNT = 4000;
+  const positions = new Float32Array(COUNT * 3);
+  const colors = new Float32Array(COUNT * 3);
+  const radius = 1.8;
+  const colA = new THREE.Color('#725CFF');
+  const colB = new THREE.Color('#00D9FF');
+  for (let i = 0; i < COUNT; i++){
+    // fibonacci sphere distribution
+    const t = i / COUNT;
+    const phi = Math.acos(1 - 2*t);
+    const theta = Math.sqrt(COUNT * Math.PI) * phi;
+    const r = radius * (0.9 + Math.random()*0.1);
+    positions[i*3]   = r * Math.sin(phi) * Math.cos(theta);
+    positions[i*3+1] = r * Math.sin(phi) * Math.sin(theta);
+    positions[i*3+2] = r * Math.cos(phi);
+    const mix = Math.random();
+    const c = colA.clone().lerp(colB, mix);
+    colors[i*3]=c.r; colors[i*3+1]=c.g; colors[i*3+2]=c.b;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  const mat = new THREE.PointsMaterial({ size: 0.025, vertexColors: true,
+    transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+  const points = new THREE.Points(geo, mat);
+  scene.add(points);
+
+  // Inner wireframe sphere
+  const wireGeo = new THREE.IcosahedronGeometry(radius * 0.85, 2);
+  const wireMat = new THREE.MeshBasicMaterial({ color: 0x00D9FF, wireframe: true, transparent: true, opacity: 0.12 });
+  const wire = new THREE.Mesh(wireGeo, wireMat);
+  scene.add(wire);
+
+  // Holographic energy orb (soft glow sprite)
+  const glowCanvas = document.createElement('canvas');
+  glowCanvas.width = glowCanvas.height = 256;
+  const gctx = glowCanvas.getContext('2d');
+  const grd = gctx.createRadialGradient(128,128,0,128,128,128);
+  grd.addColorStop(0,'rgba(114,92,255,0.8)'); grd.addColorStop(0.4,'rgba(0,217,255,0.25)');
+  grd.addColorStop(1,'rgba(0,0,0,0)');
+  gctx.fillStyle = grd; gctx.fillRect(0,0,256,256);
+  const glowTex = new THREE.CanvasTexture(glowCanvas);
+  const glowMat = new THREE.SpriteMaterial({ map: glowTex, transparent: true, blending: THREE.AdditiveBlending, opacity: 0.6 });
+  const glow = new THREE.Sprite(glowMat); glow.scale.set(6,6,1); scene.add(glow);
+
+  // Mouse
+  const mouse = { x: 0, y: 0 };
+  window.addEventListener('mousemove', e => {
+    mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+    mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  });
+
+  resizeRenderer(renderer, camera);
+  let running = true;
+  // Pause when offscreen
+  const heroObs = new IntersectionObserver(es => es.forEach(e => running = e.isIntersecting), {threshold:0});
+  heroObs.observe(document.getElementById('hero'));
+
+  function animate(){
+    if (running && !prefersReducedMotion){
+      points.rotation.y += 0.0015;
+      points.rotation.x += 0.0006;
+      wire.rotation.y -= 0.0008;
+      wire.rotation.x += 0.0004;
+      // Mouse parallax
+      camera.position.x += (mouse.x * 0.8 - camera.position.x) * 0.04;
+      camera.position.y += (mouse.y * 0.5 - camera.position.y) * 0.04;
+      camera.lookAt(0,0,0);
+      const t = performance.now() * 0.001;
+      glow.scale.set(6 + Math.sin(t)*0.4, 6 + Math.sin(t)*0.4, 1);
+    }
+    renderer.render(scene, camera);
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+
+/* ============================================================
+   LOADER — particle CAMPUSFLOW assembly
+   ============================================================ */
+(function loader(){
+  const canvas = document.getElementById('loader-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const dpr = Math.min(window.devicePixelRatio, 2);
+  function fit(){ const r = canvas.getBoundingClientRect();
+    canvas.width = r.width * dpr; canvas.height = r.height * dpr; ctx.scale(dpr,dpr); }
+  fit();
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+
+  // Sample text pixels
+  const tCanvas = document.createElement('canvas');
+  tCanvas.width = W; tCanvas.height = H;
+  const tctx = tCanvas.getContext('2d');
+  tctx.fillStyle = '#fff';
+  tctx.font = `700 ${Math.min(W/7, 40)}px "Clash Display", sans-serif`;
+  tctx.textAlign = 'center'; tctx.textBaseline = 'middle';
+  tctx.fillText('CAMPUSFLOW', W/2, H/2);
+  const data = tctx.getImageData(0,0,W,H).data;
+  const targets = [];
+  for (let y=0; y<H; y+=3) for (let x=0; x<W; x+=3){
+    const idx = (y*W + x)*4;
+    if (data[idx+3] > 128) targets.push({x, y});
+  }
+  const particles = targets.map(t => ({
+    x: Math.random()*W, y: Math.random()*H, tx: t.x, ty: t.y,
+    c: Math.random() > 0.5 ? '114,92,255' : '0,217,255'
+  }));
+
+  let progress = 0;
+  const bar = document.getElementById('loaderBar');
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    progress = Math.min(1, progress + 0.012);
+    bar.style.width = (progress*100)+'%';
+    particles.forEach(p => {
+      p.x += (p.tx - p.x) * 0.08;
+      p.y += (p.ty - p.y) * 0.08;
+      ctx.fillStyle = `rgba(${p.c},${0.85*progress})`;
+      ctx.fillRect(p.x, p.y, 1.5, 1.5);
+    });
+    if (progress < 1) requestAnimationFrame(draw);
+    else setTimeout(() => {
+      document.getElementById('loader').classList.add('hide');
+      // trigger hero reveal
+      document.querySelectorAll('.hero .reveal-line, .hero .reveal-blur, .hero .reveal').forEach((el,i) => {
+        setTimeout(()=>el.classList.add('in'), i*120);
+      });
+    }, 350);
+  }
+  draw();
+})();
+
+/* ============================================================
+   GLOBE — wireframe earth + arcs
+   ============================================================ */
+let globeScene;
+(function globe(){
+  const canvas = document.getElementById('globe-canvas');
+  const renderer = makeRenderer(canvas);
+  const scene = new THREE.Scene();
+  globeScene = scene;
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+  camera.position.z = 4;
+
+  // Wireframe globe
+  const globeGeo = new THREE.SphereGeometry(1.3, 36, 24);
+  const globeMat = new THREE.MeshBasicMaterial({ color: 0x00D9FF, wireframe: true, transparent: true, opacity: 0.18 });
+  scene.add(new THREE.Mesh(globeGeo, globeMat));
+  // Inner solid
+  const innerGeo = new THREE.SphereGeometry(1.28, 36, 24);
+  const innerMat = new THREE.MeshBasicMaterial({ color: 0x08090D, transparent: true, opacity: 0.85 });
+  scene.add(new THREE.Mesh(innerGeo, innerMat));
+
+  // Convert lat/lon to sphere position
+  function latLon(lat, lon, r=1.32){
+    const phi = (90 - lat) * Math.PI/180;
+    const theta = (lon + 180) * Math.PI/180;
+    return new THREE.Vector3(
+      -r * Math.sin(phi) * Math.cos(theta),
+       r * Math.cos(phi),
+       r * Math.sin(phi) * Math.sin(theta));
+  }
+
+  // Partner points
+  const partnerMeshes = [];
+  PARTNERS.forEach(p => {
+    const pos = latLon(p.lat, p.lon);
+    const dotGeo = new THREE.SphereGeometry(0.03, 12, 12);
+    const dotMat = new THREE.MeshBasicMaterial({ color: 0x00D9FF });
+    const dot = new THREE.Mesh(dotGeo, dotMat);
+    dot.position.copy(pos); dot.userData = p;
+    scene.add(dot); partnerMeshes.push(dot);
+
+    // Glow
+    const glowMat = new THREE.SpriteMaterial({ map: makeGlowTex('#00D9FF'), transparent:true, blending: THREE.AdditiveBlending, opacity: 0.8 });
+    const glow = new THREE.Sprite(glowMat); glow.scale.set(0.25,0.25,1); glow.position.copy(pos);
+    scene.add(glow);
+  });
+
+  // Arcs between consecutive partners (collaboration lines)
+  const arcGroup = new THREE.Group(); scene.add(arcGroup);
+  for (let i = 0; i < PARTNERS.length; i++){
+    const a = latLon(PARTNERS[i].lat, PARTNERS[i].lon);
+    const b = latLon(PARTNERS[(i+1)%PARTNERS.length].lat, PARTNERS[(i+1)%PARTNERS.length].lon);
+    const mid = a.clone().add(b).multiplyScalar(0.5).normalize().multiplyScalar(1.85);
+    const curve = new THREE.QuadraticBezierCurve3(a, mid, b);
+    const points = curve.getPoints(50);
+    const g = new THREE.BufferGeometry().setFromPoints(points);
+    const m = new THREE.LineBasicMaterial({ color: 0x725CFF, transparent: true, opacity: 0.4 });
+    const line = new THREE.Line(g, m); arcGroup.add(line);
+  }
+
+  function makeGlowTex(color){
+    const c = document.createElement('canvas'); c.width=c.height=64;
+    const x = c.getContext('2d'); const g = x.createRadialGradient(32,32,0,32,32,32);
+    g.addColorStop(0, color); g.addColorStop(0.3, color.replace(')',',0.4)').replace('rgb','rgba'));
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    // Fallback hex parsing
+    x.fillStyle = g; x.fillRect(0,0,64,64);
+    return new THREE.CanvasTexture(c);
+  }
+
+  // Raycast for hover
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  let hovered = null;
+  canvas.addEventListener('mousemove', e => {
+    const r = canvas.getBoundingClientRect();
+    pointer.x = ((e.clientX - r.left)/r.width)*2 - 1;
+    pointer.y = -((e.clientY - r.top)/r.height)*2 + 1;
+  });
+
+  resizeRenderer(renderer, camera);
+  let running = false;
+  const obs = new IntersectionObserver(es => es.forEach(e => running = e.isIntersecting), {threshold:0.1});
+  obs.observe(document.getElementById('globe'));
+
+  const globe = scene.children[0];
+  function animate(){
+    if (running && !prefersReducedMotion){
+      scene.children[1].rotation.y += 0.002;  // inner solid
+      globe.rotation.y += 0.002;
+      arcGroup.rotation.y += 0.002;
+      partnerMeshes.forEach(p => { p.rotation.y += 0.002; });
+      // also rotate the partner dots around y via parent... simpler: rotate whole group
+      // Raycast
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(partnerMeshes);
+      const info = document.getElementById('globeInfo');
+      if (hits.length){
+        const p = hits[0].object.userData;
+        document.getElementById('partnerName').textContent = p.name;
+        document.getElementById('partnerMeta').textContent = p.meta;
+      }
+    }
+    renderer.render(scene, camera);
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+
+/* ============================================================
+   FACULTIES — neural network brain
+   ============================================================ */
+let facultyFocus = null;
+function focusFaculty(id){
+  facultyFocus = id;
+  document.querySelectorAll('.faculty-item').forEach(el =>
+    el.classList.toggle('active', el.dataset.id === id));
+}
+
+(function faculties(){
+  const canvas = document.getElementById('faculties-canvas');
+  const renderer = makeRenderer(canvas);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+  camera.position.z = 3.4;
+
+  const group = new THREE.Group(); scene.add(group);
+
+  // Nodes
+  const nodeMap = {};
+  FACULTIES.forEach(f => {
+    const geo = new THREE.SphereGeometry(0.08, 16, 16);
+    const mat = new THREE.MeshBasicMaterial({ color: 0x725CFF });
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(f.x*1.3, f.y*1.3, f.z*1.3); m.userData = f;
+    group.add(m); nodeMap[f.id] = m;
+
+    // Glow sprite
+    const glowMat = new THREE.SpriteMaterial({ map: makeSimpleGlow(), transparent:true, blending: THREE.AdditiveBlending, opacity:0.7 });
+    const glow = new THREE.Sprite(glowMat); glow.scale.set(0.5,0.5,1); glow.position.copy(m.position);
+    group.add(glow);
+  });
+
+  // Edges
+  FACULTY_EDGES.forEach(([a,b]) => {
+    const pa = nodeMap[a].position, pb = nodeMap[b].position;
+    const geo = new THREE.BufferGeometry().setFromPoints([pa, pb]);
+    const mat = new THREE.LineBasicMaterial({ color: 0x00D9FF, transparent: true, opacity: 0.3 });
+    group.add(new THREE.Line(geo, mat));
+  });
+
+  // Floating particles around
+  const pcount = 200;
+  const ppos = new Float32Array(pcount*3);
+  for (let i=0;i<pcount;i++){
+    ppos[i*3] = (Math.random()-0.5)*4;
+    ppos[i*3+1] = (Math.random()-0.5)*3;
+    ppos[i*3+2] = (Math.random()-0.5)*2;
+  }
+  const pgeo = new THREE.BufferGeometry();
+  pgeo.setAttribute('position', new THREE.BufferAttribute(ppos, 3));
+  const pmat = new THREE.PointsMaterial({ color:0xF5F5F7, size:0.015, transparent:true, opacity:0.4 });
+  group.add(new THREE.Points(pgeo, pmat));
+
+  function makeSimpleGlow(){
+    const c = document.createElement('canvas'); c.width=c.height=64;
+    const x = c.getContext('2d'); const g = x.createRadialGradient(32,32,0,32,32,32);
+    g.addColorStop(0,'rgba(114,92,255,0.9)'); g.addColorStop(0.4,'rgba(114,92,255,0.3)'); g.addColorStop(1,'rgba(0,0,0,0)');
+    x.fillStyle=g; x.fillRect(0,0,64,64); return new THREE.CanvasTexture(c);
+  }
+
+  resizeRenderer(renderer, camera);
+  let running = false;
+  const obs = new IntersectionObserver(es => es.forEach(e => running = e.isIntersecting), {threshold:0.1});
+  obs.observe(document.getElementById('faculties'));
+
+  function animate(){
+    if (running && !prefersReducedMotion){
+      group.rotation.y += 0.0015;
+      group.rotation.x = Math.sin(performance.now()*0.0003)*0.15;
+      // Highlight focused faculty
+      Object.entries(nodeMap).forEach(([id, m]) => {
+        const isFocus = facultyFocus === id;
+        m.material.color.set(isFocus ? 0x00D9FF : 0x725CFF);
+        m.scale.setScalar(isFocus ? 1.6 : 1.0);
+      });
+    }
+    renderer.render(scene, camera);
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+
+/* ============================================================
+   PROGRAMS — 3D tilt cards (mouse follow)
+   ============================================================ */
+document.querySelectorAll('.tilt-card').forEach(card => {
+  card.addEventListener('mousemove', e => {
+    if (prefersReducedMotion) return;
+    const r = card.getBoundingClientRect();
+    const px = (e.clientX - r.left)/r.width;
+    const py = (e.clientY - r.top)/r.height;
+    const rx = (py - 0.5) * -16;
+    const ry = (px - 0.5) * 16;
+    card.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-4px)`;
+    card.style.setProperty('--mx', px*100+'%');
+    card.style.setProperty('--my', py*100+'%');
+  });
+  card.addEventListener('mouseleave', () => {
+    card.style.transform = '';
+  });
+});
+
+/* ============================================================
+   VIRTUAL TOUR — tunnel flythrough (scroll-bound camera)
+   ============================================================ */
+(function tour(){
+  const canvas = document.getElementById('tour-canvas');
+  const renderer = makeRenderer(canvas);
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x08090D, 0.08);
+  const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 100);
+  camera.position.z = 0;
+
+  // Tunnel ring particles
+  const RINGS = 80, PER_RING = 60;
+  const total = RINGS * PER_RING;
+  const pos = new Float32Array(total*3);
+  const col = new Float32Array(total*3);
+  const colA = new THREE.Color('#725CFF'), colB = new THREE.Color('#00D9FF');
+  for (let i=0;i<RINGS;i++){
+    const z = -i * 0.6;
+    const radius = 1.4 + Math.sin(i*0.3)*0.15;
+    for (let j=0;j<PER_RING;j++){
+      const idx = i*PER_RING + j;
+      const ang = (j/PER_RING)*Math.PI*2;
+      pos[idx*3] = Math.cos(ang)*radius;
+      pos[idx*3+1] = Math.sin(ang)*radius;
+      pos[idx*3+2] = z;
+      const c = colA.clone().lerp(colB, (i/RINGS));
+      col[idx*3]=c.r; col[idx*3+1]=c.g; col[idx*3+2]=c.b;
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col,3));
+  const mat = new THREE.PointsMaterial({ size:0.05, vertexColors:true, transparent:true, opacity:0.9, blending: THREE.AdditiveBlending, depthWrite:false });
+  scene.add(new THREE.Points(geo, mat));
+
+  // Point cloud "campus" at the end
+  const pcCount = 1500;
+  const pcPos = new Float32Array(pcCount*3);
+  for (let i=0;i<pcCount;i++){
+    const r = 0.5 + Math.random()*2.5;
+    const theta = Math.random()*Math.PI*2;
+    const phi = Math.acos(2*Math.random()-1);
+    pcPos[i*3] = r*Math.sin(phi)*Math.cos(theta);
+    pcPos[i*3+1] = r*Math.sin(phi)*Math.sin(theta) - 1;
+    pcPos[i*3+2] = -48 - Math.random()*4;
+  }
+  const pcGeo = new THREE.BufferGeometry();
+  pcGeo.setAttribute('position', new THREE.BufferAttribute(pcPos,3));
+  const pcMat = new THREE.PointsMaterial({ color:0xF5F5F7, size:0.04, transparent:true, opacity:0.6 });
+  scene.add(new THREE.Points(pcGeo, pcMat));
+
+  resizeRenderer(renderer, camera);
+  let running = false;
+  const obs = new IntersectionObserver(es => es.forEach(e => running = e.isIntersecting), {threshold:0});
+  obs.observe(document.getElementById('tour'));
+  let scrollP = 0;
+  const tourSection = document.getElementById('tour');
+
+  function updateScroll(){
+    const r = tourSection.getBoundingClientRect();
+    const vh = window.innerHeight;
+    scrollP = Math.max(0, Math.min(1, (vh - r.top) / (vh + r.height)));
+  }
+  window.addEventListener('scroll', updateScroll);
+
+  function animate(){
+    updateScroll();
+    if (running && !prefersReducedMotion){
+      // Camera flies into the tunnel as user scrolls
+      camera.position.z = -scrollP * 45;
+      camera.position.x = Math.sin(performance.now()*0.0003)*0.15;
+      camera.position.y = Math.cos(performance.now()*0.0004)*0.1;
+      camera.rotation.z = Math.sin(performance.now()*0.0002)*0.05;
+    }
+    renderer.render(scene, camera);
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+
+/* ============================================================
+   ADMISSIONS — liquid chrome (animated metaball-ish shader)
+   ============================================================ */
+(function chrome(){
+  const canvas = document.getElementById('chrome-canvas');
+  const renderer = makeRenderer(canvas);
+  const scene = new THREE.Scene();
+  const camera = new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+
+  const uniforms = { uTime: { value: 0 }, uRes: { value: new THREE.Vector2(1,1) } };
+  const frag = `
+    precision highp float;
+    uniform float uTime; uniform vec2 uRes;
+    // Simple flow field producing a liquid-chrome look
+    float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+    float noise(vec2 p){
+      vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
+      return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y);
+    }
+    void main(){
+      vec2 uv = (gl_FragCoord.xy - 0.5*uRes)/uRes.y;
+      float t = uTime*0.15;
+      float n = 0.0;
+      n += noise(uv*2.0 + vec2(t, t*0.5));
+      n += noise(uv*4.0 - vec2(t*0.7, -t));
+      n += noise(uv*8.0 + vec2(-t, t*1.3));
+      n /= 3.0;
+      // chrome palette
+      vec3 c1 = vec3(0.045,0.035,0.08);
+      vec3 c2 = vec3(0.45,0.36,1.0);   // violet
+      vec3 c3 = vec3(0.0,0.85,1.0);    // cyan
+      vec3 col = mix(c1, c2, smoothstep(0.35,0.55,n));
+      col = mix(col, c3, smoothstep(0.55,0.75,n));
+      // highlights
+      float h = smoothstep(0.78,0.95,n);
+      col += h*vec3(0.9,0.95,1.0);
+      gl_FragColor = vec4(col, 1.0);
+    }`;
+  const mat = new THREE.ShaderMaterial({ uniforms, fragmentShader: frag,
+    vertexShader: `void main(){ gl_Position=vec4(position,1.0); }` });
+  scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2), mat));
+
+  function onResize(){ const w=canvas.clientWidth,h=canvas.clientHeight;
+    renderer.setSize(w,h,false); uniforms.uRes.value.set(w,h); }
+  onResize(); window.addEventListener('resize', onResize);
+
+  let running = false;
+  const obs = new IntersectionObserver(es => es.forEach(e => running = e.isIntersecting), {threshold:0.1});
+  obs.observe(document.getElementById('admissions'));
+
+  function animate(){
+    if (running && !prefersReducedMotion) uniforms.uTime.value = performance.now()*0.001;
+    renderer.render(scene, camera);
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+
+/* ============================================================
+   ALUMNI — animated infinity symbol
+   ============================================================ */
+(function infinity(){
+  const canvas = document.getElementById('infinity-canvas');
+  const renderer = makeRenderer(canvas);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+  camera.position.z = 4;
+
+  // Build a lemniscate curve
+  const pts = [];
+  const N = 400;
+  for (let i=0;i<=N;i++){
+    const t = (i/N)*Math.PI*2;
+    const x = Math.cos(t) / (1 + Math.sin(t)*Math.sin(t));
+    const y = Math.sin(t)*Math.cos(t) / (1 + Math.sin(t)*Math.sin(t));
+    pts.push(new THREE.Vector3(x*2.4, y*2.4, 0));
+  }
+  const curve = new THREE.CatmullRomCurve3(pts, true);
+  const geo = new THREE.TubeGeometry(curve, 400, 0.05, 12, true);
+  const mat = new THREE.MeshBasicMaterial({ color: 0x725CFF, transparent:true, opacity:0.7 });
+  scene.add(new THREE.Mesh(geo, mat));
+
+  // Particles flowing along the curve
+  const PCOUNT = 300;
+  const ppos = new Float32Array(PCOUNT*3);
+  const pcol = new Float32Array(PCOUNT*3);
+  const colA = new THREE.Color('#725CFF'), colB = new THREE.Color('#00D9FF');
+  for (let i=0;i<PCOUNT;i++){
+    const t = i/PCOUNT;
+    const p = curve.getPointAt(t);
+    ppos[i*3]=p.x; ppos[i*3+1]=p.y; ppos[i*3+2]=p.z;
+    const c = colA.clone().lerp(colB, t);
+    pcol[i*3]=c.r; pcol[i*3+1]=c.g; pcol[i*3+2]=c.b;
+  }
+  const pgeo = new THREE.BufferGeometry();
+  pgeo.setAttribute('position', new THREE.BufferAttribute(ppos,3));
+  pgeo.setAttribute('color', new THREE.BufferAttribute(pcol,3));
+  const pmat = new THREE.PointsMaterial({ size:0.06, vertexColors:true, transparent:true, opacity:0.95, blending: THREE.AdditiveBlending, depthWrite:false });
+  const particles = new THREE.Points(pgeo, pmat);
+  scene.add(particles);
+
+  resizeRenderer(renderer, camera);
+  let running = false;
+  const obs = new IntersectionObserver(es => es.forEach(e => running = e.isIntersecting), {threshold:0.1});
+  obs.observe(document.getElementById('alumni'));
+
+  function animate(){
+    if (running && !prefersReducedMotion){
+      scene.rotation.z += 0.003;
+      // Flow particles along curve
+      const arr = pgeo.attributes.position.array;
+      for (let i=0;i<PCOUNT;i++){
+        let t = (i/PCOUNT + performance.now()*0.00008) % 1;
+        const p = curve.getPointAt(t);
+        arr[i*3]=p.x; arr[i*3+1]=p.y; arr[i*3+2]=p.z;
+      }
+      pgeo.attributes.position.needsUpdate = true;
+    }
+    renderer.render(scene, camera);
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+
+/* ============================================================
+   GSAP — hero parallax + section accents (optional polish)
+   ============================================================ */
+if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined' && !prefersReducedMotion) {
+  gsap.registerPlugin(ScrollTrigger);
+  // gentle parallax on hero content
+  gsap.to('.hero-content', {
+    yPercent: -20, opacity: 0.6, ease: 'none',
+    scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: true }
+  });
+  // Update Lenis with ScrollTrigger
+  if (lenis) {
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add((t)=>lenis.raf(t*1000));
+    gsap.ticker.lagSmoothing(0);
+  }
+}
+
+console.log('%cCAMPUSFLOW ready','color:#00D9FF;font-family:monospace;letter-spacing:0.2em');
+</script>
+</body>
+</html>
